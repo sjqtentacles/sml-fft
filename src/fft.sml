@@ -12,6 +12,8 @@ structure Fft :> FFT =
 struct
   structure C = Complex
 
+  exception Shape of string
+
   val pi = Math.pi
 
   fun zero () = C.complex (0.0, 0.0)
@@ -144,18 +146,28 @@ struct
 
      `m^2 mod (2n)` is used for the angle: exp(-i*pi*m^2/n) has period 2n in
      m^2, so the reduction keeps the argument small without changing the
-     value. *)
+     value. It is built up from (m+1)^2 = m^2 + 2m + 1, never exceeding 4n,
+     because m^2 itself overflows a 32-bit int from m = 46341. *)
   fun bluestein (x : C.t array) =
     let
       val n = Array.length x
-      (* chirp f[m] = exp(-i*pi*m^2/n) *)
-      fun chirp m =
+      (* chirp table f[m] = exp(-i*pi*m^2/n), 0 <= m < n *)
+      val f = Array.array (n, zero ())
+      val () =
         let
-          val r = (m * m) mod (2 * n)
-          val ang = ~pi * real r / real n
+          (* r = m^2 mod 2n *)
+          fun loop (m, r) =
+            if m >= n then ()
+            else
+              let val ang = ~pi * real r / real n
+              in
+                Array.update (f, m, C.complex (Math.cos ang, Math.sin ang));
+                loop (m + 1, (r + 2 * m + 1) mod (2 * n))
+              end
         in
-          C.complex (Math.cos ang, Math.sin ang)
+          loop (0, 0)
         end
+      fun chirp m = Array.sub (f, m)
 
       val m = nextPow2 (2 * n - 1)
 
@@ -227,7 +239,8 @@ struct
 
   (* Apply a 1D transform `t` to every row of a row-major matrix, then to every
      column of the result. Shared by `fft2`/`ifft2`; the inverse's 1/n factor
-     applies once per axis, giving an overall 1/(rows*cols). *)
+     applies once per axis, giving an overall 1/(rows*cols). Every row must be
+     as long as the first. *)
   fun transform2 (t : C.t array -> C.t array) (m : C.t array array) =
     let
       val rows = Array.length m
@@ -236,6 +249,14 @@ struct
       else
         let
           val cols = Array.length (Array.sub (m, 0))
+          val () =
+            Array.appi
+              (fn (r, row) =>
+                 if Array.length row = cols then ()
+                 else raise Shape ("row " ^ Int.toString r ^ " has length "
+                                   ^ Int.toString (Array.length row)
+                                   ^ ", expected " ^ Int.toString cols))
+              m
         in
           if cols = 0 then Array.tabulate (rows, fn _ => Array.fromList [])
           else

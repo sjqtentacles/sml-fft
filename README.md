@@ -90,7 +90,7 @@ val idct  : real array -> real array                   (* DCT-III, its inverse *
 - `fft2`/`ifft2` treat a `Complex.t array array` as a row-major matrix and
   transform along rows then columns (separable). `ifft2` is
   `1/(rows*cols)`-normalized, so `ifft2 (fft2 m) = m`. Rectangular and empty
-  matrices are handled.
+  matrices are handled. Rows of different lengths raise `Fft.Shape`.
 - `dct` is the unnormalized type-II transform
   `X[k] = sum_j x[j] cos(pi*(2j+1)*k/(2n))`; `idct` is the type-III transform
   scaled by `1/n`, the exact inverse, so `idct (dct x) = x`. For example

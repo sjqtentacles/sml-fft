@@ -411,6 +411,18 @@ struct
         Harness.check "fft2 of empty matrix is empty"
           (Array.length (F.fft2 (Array.fromList [])) = 0)
 
+      val ragged1 = Array.fromList [rcarr [1.0, 2.0, 3.0], rcarr [4.0, 5.0]]
+      val ragged2 = Array.fromList [rcarr [1.0, 2.0], rcarr [3.0, 4.0, 5.0]]
+      val ragged3 = Array.fromList [rcarr [], rcarr [1.0]]
+      fun checkShape name (f, m) =
+        Harness.check name
+          ((ignore (f m); false) handle F.Shape _ => true | _ => false)
+      val () = checkShape "fft2 rejects a short row" (F.fft2, ragged1)
+      val () = checkShape "fft2 rejects a long row" (F.fft2, ragged2)
+      val () = checkShape "fft2 rejects a row after an empty one" (F.fft2, ragged3)
+      val () = checkShape "ifft2 rejects a short row" (F.ifft2, ragged1)
+      val () = checkShape "ifft2 rejects a long row" (F.ifft2, ragged2)
+
       (* ---- DCT-II / DCT-III ---- *)
       val () = Harness.section "dct / idct"
       val () =
@@ -440,6 +452,33 @@ struct
       val () =
         Harness.check "fft of singleton is identity"
           (approxArrC (F.fft (carr [(7.0, ~3.0)]), carr [(7.0, ~3.0)]))
+
+      (* ---- large Bluestein lengths ----
+         From n = 46342 the chirp index squared exceeds a 32-bit int. A unit
+         impulse at j = 1 transforms to X[k] = exp(-2*pi*i*k/n), an O(n)
+         oracle. *)
+      val () = Harness.section "Large non-power-of-two length"
+      fun approxLoose (a, b) = Real.abs (a - b) <= 1E~6
+      val () =
+        Harness.check "fft of an impulse, n = 46342"
+          (let
+             val n = 46342
+             val out =
+               F.fft (Array.tabulate (n, fn i =>
+                        C.complex (if i = 1 then 1.0 else 0.0, 0.0)))
+             fun loop k =
+               k >= n orelse
+               let
+                 val ang = ~2.0 * pi * real k / real n
+                 val z = Array.sub (out, k)
+               in
+                 approxLoose (C.re z, Math.cos ang) andalso
+                 approxLoose (C.im z, Math.sin ang) andalso loop (k + 1)
+               end
+           in
+             Array.length out = n andalso loop 0
+           end
+           handle Overflow => false)
     in
       ()
     end
