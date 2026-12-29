@@ -13,7 +13,7 @@ byte-identically under both [MLton](http://mlton.org/) and
 
 ## Status
 
-- 73 assertions, green on MLton and Poly/ML.
+- 79 assertions, green on MLton and Poly/ML.
 - Basis-library only; deterministic across compilers.
 - Vendors `sml-complex` (Layout B), so the repo builds standalone.
 
