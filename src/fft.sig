@@ -16,6 +16,9 @@
 
 signature FFT =
 sig
+  (* Raised by `fft2`/`ifft2` when the rows are not all the same length. *)
+  exception Shape of string
+
   (* Forward DFT. *)
   val fft : Complex.t array -> Complex.t array
 
@@ -34,7 +37,8 @@ sig
      equal-length rows): transform every row, then every column. `ifft2` is
      1/(rows*cols)-normalized, so `ifft2 (fft2 m) = m` up to rounding.
      Rectangular matrices are supported; an empty matrix (no rows) maps to an
-     empty matrix, and a matrix of empty rows maps to the same shape. *)
+     empty matrix, and a matrix of empty rows maps to the same shape. Raises
+     `Shape` if the rows differ in length. *)
   val fft2  : Complex.t array array -> Complex.t array array
   val ifft2 : Complex.t array array -> Complex.t array array
 

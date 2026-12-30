@@ -35,7 +35,8 @@ sig
   (* Multiply by a real scalar: scale (k, z) = k * z. *)
   val scale : real * t -> t
 
-  (* Principal-branch transcendentals. *)
+  (* Principal-branch transcendentals. `pow (z, w)` is 1 when w = 0 and 0 when
+     z = 0 and Re w > 0; every other power of zero is NaN. *)
   val exp  : t -> t
   val ln   : t -> t
   val sqrt : t -> t
@@ -60,7 +61,8 @@ sig
   val atan : t -> t
 
   (* Principal-branch inverse hyperbolic functions.
-     asinh z = ln (z + sqrt (z^2 + 1)); acosh z = ln (z + sqrt (z^2 - 1));
+     asinh z = ln (z + sqrt (z^2 + 1));
+     acosh z = ln (z + sqrt (z + 1) * sqrt (z - 1)), whose real part is >= 0;
      atanh z = (1/2) ln ((1 + z)/(1 - z)). *)
   val asinh : t -> t
   val acosh : t -> t
@@ -75,6 +77,9 @@ sig
   val fromPolar : {r : real, theta : real} -> t
   val toPolar   : t -> {r : real, theta : real}
 
-  (* Human-readable rendering, e.g. "1.0 + 2.0i" or "3.0 - 4.0i". *)
+  (* Human-readable rendering with 6 decimals, correctly rounded, e.g.
+     "1.000000 + 2.000000i" or "3.000000 - 4.000000i". A component that rounds
+     to zero prints without a minus sign; non-finite components print as "nan",
+     "inf" and "-inf". *)
   val toString : t -> string
 end
